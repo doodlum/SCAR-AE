@@ -284,9 +284,9 @@ std::string Util::GetCollisionLayer(CollisionFocusObject clObject)
 				auto collidable = havokRigidBody->GetCollidable();
 				auto clFilterInfo = collidable->broadPhaseHandle.collisionFilterInfo;
 
-				auto clLayer = clFilterInfo & 0x7f;
+				auto clLayer = clFilterInfo.GetCollisionLayer();
 
-				return std::to_string(clLayer);
+				return std::to_string(static_cast<std::uint32_t>(clLayer));
 			}
 		}
 	}
@@ -402,7 +402,7 @@ CollisionFocusObject Util::FindCollisionObjectRecursive(RE::NiNode* nodeIn, int 
 	}
 
 	// sometimes the collision object is on a child
-	for (auto child : nodeIn->children) {
+	for (auto child : nodeIn->GetChildren()) {
 		if (!child)
 			continue;
 
@@ -460,7 +460,7 @@ std::vector<CollisionFocusObject> Util::FindCollisionObjectListRecursive(RE::NiN
 			return nodesOut;
 	}
 
-	for (auto child : nodeIn->children) {
+	for (auto child : nodeIn->GetChildren()) {
 		if (!child)
 			continue;
 
@@ -508,7 +508,7 @@ std::vector<CollisionFocusObject> Util::FindAllCollisionObjectsRecursive(RE::NiN
 		nodesOut.push_back(newObj);
 	}
 
-	for (auto child : nodeIn->children) {
+	for (auto child : nodeIn->GetChildren()) {
 		if (!child)
 			continue;
 
@@ -536,7 +536,7 @@ bool Util::HasCollisionObjectRecursive(RE::NiNode* nodeIn, int recursionDepth /*
 	if (nodeIn->collisionObject)
 		return true;
 
-	for (auto child : nodeIn->children) {
+	for (auto child : nodeIn->GetChildren()) {
 		if (!child)
 			continue;
 
@@ -562,7 +562,7 @@ RE::NiNode* Util::GetChildNodeByName(RE::NiNode* nodeIn, const char* targetName)
 	if (!nodeIn)
 		return nullptr;
 
-	for (auto& childObj : nodeIn->children) {
+	for (auto& childObj : nodeIn->GetChildren()) {
 		if (!childObj.get())
 			continue;
 
@@ -806,8 +806,8 @@ glm::vec3 Util::VectorToEulerRotation(glm::vec3 vecIn)
 
 glm::vec3 Util::GetCameraPos()
 {
-	auto playerCam = RE::PlayerCamera::GetSingleton();
-	return glm::vec3(playerCam->pos.x, playerCam->pos.y, playerCam->pos.z);
+	const auto cameraPosition = RE::PlayerCamera::GetActiveCameraPosition();
+	return glm::vec3(cameraPosition.x, cameraPosition.y, cameraPosition.z);
 }
 
 glm::quat Util::GetCameraRot()
@@ -915,7 +915,8 @@ void Util::ForEachReferenceInRange(RE::NiPoint3 originPos, float a_radius, std::
 		}
 	}
 
-	if (const auto skyCell = tes->worldSpace ? tes->worldSpace->skyCell : nullptr; skyCell) {
+	const auto worldSpace = tes->GetRuntimeData2().worldSpace;
+	if (const auto skyCell = worldSpace ? worldSpace->skyCell : nullptr; skyCell) {
 		Util::CellForEachReferenceInRange(skyCell, originPos, a_radius, [&](RE::TESObjectREFR& a_ref) {
 			return a_callback(a_ref);
 		});
